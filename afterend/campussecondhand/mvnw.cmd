@@ -81,7 +81,7 @@ $distributionUrlNameMain = $distributionUrlName -replace '\.[^.]*$','' -replace 
 
 $MAVEN_M2_PATH = "$HOME/.m2"
 if ($env:MAVEN_USER_HOME) {
-  $MAVEN_M2_PATH = "$env:MAVEN_USER_HOME"
+  $MAVEN_M2_PATH = $env:MAVEN_USER_HOME
 }
 
 if (-not (Test-Path -Path $MAVEN_M2_PATH)) {
@@ -99,7 +99,7 @@ $MAVEN_HOME_PARENT = "$MAVEN_WRAPPER_DISTS/$distributionUrlNameMain"
 $MAVEN_HOME_NAME = ([System.Security.Cryptography.SHA256]::Create().ComputeHash([byte[]][char[]]$distributionUrl) | ForEach-Object {$_.ToString("x2")}) -join ''
 $MAVEN_HOME = "$MAVEN_HOME_PARENT/$MAVEN_HOME_NAME"
 
-if (Test-Path -Path "$MAVEN_HOME" -PathType Container) {
+if (Test-Path -Path $MAVEN_HOME" -PathType Container) {
   Write-Verbose "found existing MAVEN_HOME at $MAVEN_HOME"
   Write-Output "MVN_CMD=$MAVEN_HOME/bin/$MVN_CMD"
   exit $?
@@ -155,16 +155,16 @@ $actualDistributionDir = ""
 # First try the expected directory name (for regular distributions)
 $expectedPath = Join-Path "$TMP_DOWNLOAD_DIR" "$distributionUrlNameMain"
 $expectedMvnPath = Join-Path "$expectedPath" "bin/$MVN_CMD"
-if ((Test-Path -Path $expectedPath -PathType Container) -and (Test-Path -Path $expectedMvnPath -PathType Leaf)) {
-  $actualDistributionDir = $distributionUrlNameMain
+if ((Test-Path -Path $expectedPath -PathType Container) -and (Test-Path "$expectedMvnPath" -PathType Leaf)) {
+  $actualDistributionDir = "$distributionUrlNameMain"
 }
 
 # If not found, search for any directory with the Maven executable (for snapshots)
 if (!$actualDistributionDir) {
   Get-ChildItem -Path "$TMP_DOWNLOAD_DIR" -Directory | ForEach-Object {
-    $testPath = Join-Path $_.FullName "bin/$MVN_CMD"
-    if (Test-Path -Path $testPath -PathType Leaf) {
-      $actualDistributionDir = $_.Name
+    $testPath = Join-Path "$_.FullName" "bin/$MVN_CMD"
+    if (Test-Path -Path "$testPath" -PathType Leaf) {
+      $actualDistributionDir = "$_.Name"
     }
   }
 }
@@ -182,7 +182,7 @@ try {
     Write-Error "fail to move MAVEN_HOME"
   }
 } finally {
-  try { Remove-Item $TMP_DOWNLOAD_DIR -Recurse -Force | Out-Null }
+  try { Remove-Item "$TMP_DOWNLOAD_DIR" -Recurse -Force | Out-Null }
   catch { Write-Warning "Cannot remove $TMP_DOWNLOAD_DIR" }
 }
 

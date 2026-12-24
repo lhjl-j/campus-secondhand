@@ -11,7 +11,3 @@ public class CampusSecondhandApplication {
         SpringApplication.run(CampusSecondhandApplication.class, args);
     }
 }
-
-
-
-
