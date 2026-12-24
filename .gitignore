@@ -11,7 +11,7 @@ target/
 .project
 .settings
 .springBeans
-.sts4-cache
+.sts-cache
 
 ### IntelliJ IDEA ###
 .idea
@@ -60,3 +60,6 @@ __screenshots__/
 
 # Database
 *.sql
+# 保留后端建表与演示种子脚本
+!**/src/main/resources/schema.sql
+!**/src/main/resources/data.sql
