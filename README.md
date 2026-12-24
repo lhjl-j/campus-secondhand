@@ -90,8 +90,8 @@ campus-secondhand/
 │       ├── src/
 │       │   ├── api/                   # API 服务层 (auth/product/message/order/user)
 │       │   ├── components/            # 可复用组件 (DashboardCard/HeroBanner/...)
-│       │   ├── router/                # 路由配置 + 全局守卫
-│       │   ├── stores/                # Pinia 状态管理 (notification)
+│       │   ├── router/              # 路由配置 + 全局守卫
+│       │   ├── stores/              # Pinia 状态管理 (notification)
 │       │   └── views/                 # 页面视图
 │       │       ├── Home.vue           # 首页
 │       │       ├── Login.vue          # 登录
