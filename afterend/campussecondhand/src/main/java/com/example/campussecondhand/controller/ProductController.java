@@ -4,8 +4,9 @@ import com.example.campussecondhand.common.ApiResponse;
 import com.example.campussecondhand.entity.Product;
 import com.example.campussecondhand.entity.User;
 import com.example.campussecondhand.repository.UserRepository;
+import com.example.campussecondhand.security.AuthContext;
+import com.example.campussecondhand.security.LoginUser;
 import com.example.campussecondhand.service.ProductService;
-import com.example.campussecondhand.util.JwtUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -14,7 +15,6 @@ import org.springframework.web.multipart.MultipartFile;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/products")
@@ -27,9 +27,6 @@ public class ProductController {
     @Autowired
     private UserRepository userRepository;
 
-    @Autowired
-    private JwtUtil jwtUtil;
-
     @GetMapping("/list")
     public ResponseEntity<ApiResponse<?>> list() {
         List<Product> products = productService.findAllAvailable();
@@ -41,22 +38,10 @@ public class ProductController {
     }
 
     @GetMapping("/my")
-    public ResponseEntity<ApiResponse<?>> myProducts(@RequestHeader("Authorization") String authHeader) {
-        try {
-            String token = authHeader.replace("Bearer ", "");
-            String username = jwtUtil.getUsernameFromToken(token);
-            if (username == null) {
-                return ResponseEntity.ok(ApiResponse.error(401, "无效的token"));
-            }
-            Optional<User> userOpt = userRepository.findByUsername(username);
-            if (userOpt.isEmpty()) {
-                return ResponseEntity.ok(ApiResponse.error(401, "用户不存在"));
-            }
-            List<Product> products = productService.findByUserId(userOpt.get().getId());
-            return ResponseEntity.ok(ApiResponse.success("获取成功", products));
-        } catch (Exception e) {
-            return ResponseEntity.ok(ApiResponse.error(401, "无效的token"));
-        }
+    public ResponseEntity<ApiResponse<?>> myProducts() {
+        LoginUser me = AuthContext.requireLogin();
+        List<Product> products = productService.findByUserId(me.getUserId());
+        return ResponseEntity.ok(ApiResponse.success("获取成功", products));
     }
 
     @GetMapping("/category/{category}")
@@ -91,24 +76,12 @@ public class ProductController {
     }
 
     @PostMapping("/create")
-    public ResponseEntity<ApiResponse<?>> create(
-            @RequestHeader("Authorization") String authHeader,
-            @RequestBody Map<String, Object> params) {
+    public ResponseEntity<ApiResponse<?>> create(@RequestBody Map<String, Object> params) {
         try {
-            // 从 token 中获取当前登录用户
-            String token = authHeader.replace("Bearer ", "");
-            String username = jwtUtil.getUsernameFromToken(token);
-            if (username == null) {
-                return ResponseEntity.ok(ApiResponse.error(401, "无效的token"));
-            }
-            Optional<User> userOpt = userRepository.findByUsername(username);
-            if (userOpt.isEmpty()) {
-                return ResponseEntity.ok(ApiResponse.error(401, "用户不存在"));
-            }
-            Long userId = userOpt.get().getId();
+            LoginUser me = AuthContext.requireLogin();
 
             Product product = new Product();
-            product.setUserId(userId);
+            product.setUserId(me.getUserId());
             product.setTitle((String) params.get("title"));
             product.setDescription((String) params.get("description"));
             product.setPrice(new BigDecimal(params.get("price").toString()));
@@ -152,66 +125,38 @@ public class ProductController {
     }
 
     @DeleteMapping("/delete/{id}")
-    public ResponseEntity<ApiResponse<?>> delete(
-            @PathVariable Long id,
-            @RequestHeader("Authorization") String authHeader) {
-        try {
-            String token = authHeader.replace("Bearer ", "");
-            String username = jwtUtil.getUsernameFromToken(token);
-            if (username == null) {
-                return ResponseEntity.ok(ApiResponse.error(401, "无效的token"));
-            }
-            Optional<User> userOpt = userRepository.findByUsername(username);
-            if (userOpt.isEmpty()) {
-                return ResponseEntity.ok(ApiResponse.error(401, "用户不存在"));
-            }
+    public ResponseEntity<ApiResponse<?>> delete(@PathVariable Long id) {
+        LoginUser me = AuthContext.requireLogin();
 
-            Product product = productService.findById(id);
-            if (product == null) {
-                return ResponseEntity.ok(ApiResponse.error(404, "商品不存在"));
-            }
-            if (!product.getUserId().equals(userOpt.get().getId())) {
-                return ResponseEntity.ok(ApiResponse.error(403, "无权操作"));
-            }
-
-            int deleted = productService.delete(id);
-            if (deleted > 0) {
-                return ResponseEntity.ok(ApiResponse.success("删除成功", null));
-            }
+        Product product = productService.findById(id);
+        if (product == null) {
             return ResponseEntity.ok(ApiResponse.error(404, "商品不存在"));
-        } catch (Exception e) {
-            return ResponseEntity.ok(ApiResponse.error(500, "删除失败"));
         }
+        if (!product.getUserId().equals(me.getUserId())) {
+            return ResponseEntity.ok(ApiResponse.error(403, "无权操作"));
+        }
+
+        int deleted = productService.delete(id);
+        if (deleted > 0) {
+            return ResponseEntity.ok(ApiResponse.success("删除成功", null));
+        }
+        return ResponseEntity.ok(ApiResponse.error(404, "商品不存在"));
     }
 
     @PutMapping("/sold/{id}")
-    public ResponseEntity<ApiResponse<?>> markAsSold(
-            @PathVariable Long id,
-            @RequestHeader("Authorization") String authHeader) {
-        try {
-            String token = authHeader.replace("Bearer ", "");
-            String username = jwtUtil.getUsernameFromToken(token);
-            if (username == null) {
-                return ResponseEntity.ok(ApiResponse.error(401, "无效的token"));
-            }
-            Optional<User> userOpt = userRepository.findByUsername(username);
-            if (userOpt.isEmpty()) {
-                return ResponseEntity.ok(ApiResponse.error(401, "用户不存在"));
-            }
+    public ResponseEntity<ApiResponse<?>> markAsSold(@PathVariable Long id) {
+        LoginUser me = AuthContext.requireLogin();
 
-            Product product = productService.findById(id);
-            if (product != null && !product.getUserId().equals(userOpt.get().getId())) {
-                return ResponseEntity.ok(ApiResponse.error(403, "无权操作"));
-            }
-
-            boolean success = productService.markAsSold(id);
-            if (success) {
-                return ResponseEntity.ok(ApiResponse.success("已标记为已售出", null));
-            }
-            return ResponseEntity.ok(ApiResponse.error(404, "商品不存在"));
-        } catch (Exception e) {
-            return ResponseEntity.ok(ApiResponse.error(500, "操作失败"));
+        Product product = productService.findById(id);
+        if (product != null && !product.getUserId().equals(me.getUserId())) {
+            return ResponseEntity.ok(ApiResponse.error(403, "无权操作"));
         }
+
+        boolean success = productService.markAsSold(id);
+        if (success) {
+            return ResponseEntity.ok(ApiResponse.success("已标记为已售出", null));
+        }
+        return ResponseEntity.ok(ApiResponse.error(404, "商品不存在"));
     }
 
     // 批量更新商品图片和删除没有对应图片的商品

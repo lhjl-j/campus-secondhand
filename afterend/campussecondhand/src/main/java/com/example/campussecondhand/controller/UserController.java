@@ -3,7 +3,8 @@ package com.example.campussecondhand.controller;
 import com.example.campussecondhand.common.ApiResponse;
 import com.example.campussecondhand.entity.User;
 import com.example.campussecondhand.repository.UserRepository;
-import com.example.campussecondhand.util.JwtUtil;
+import com.example.campussecondhand.security.AuthContext;
+import com.example.campussecondhand.security.LoginUser;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -11,7 +12,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Map;
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/user")
@@ -21,33 +21,17 @@ public class UserController {
     @Autowired
     private UserRepository userRepository;
 
-    @Autowired
-    private JwtUtil jwtUtil;
-
     private static final Logger log = LoggerFactory.getLogger(UserController.class);
 
-    private Optional<User> getUserFromToken(String token) {
-        try {
-            if (token == null || !token.startsWith("Bearer ")) {
-                return Optional.empty();
-            }
-            String username = jwtUtil.getUsernameFromToken(token.substring(7));
-            return userRepository.findByUsername(username);
-        } catch (Exception e) {
-            log.error("获取用户信息失败: ", e);
-            return Optional.empty();
-        }
-    }
-
     @GetMapping("/profile")
-    public ResponseEntity<ApiResponse<?>> getProfile(@RequestHeader("Authorization") String authHeader) {
+    public ResponseEntity<ApiResponse<?>> getProfile() {
         try {
-            Optional<User> userOpt = getUserFromToken(authHeader);
-            if (userOpt.isEmpty()) {
-                return ResponseEntity.ok(ApiResponse.error(401, "未登录或登录已过期"));
+            LoginUser me = AuthContext.requireLogin();
+            User user = userRepository.selectById(me.getUserId());
+            if (user == null) {
+                return ResponseEntity.ok(ApiResponse.error(401, "用户不存在"));
             }
 
-            User user = userOpt.get();
             return ResponseEntity.ok(ApiResponse.success("获取成功", Map.of(
                     "id", user.getId(),
                     "username", user.getUsername(),
@@ -62,16 +46,13 @@ public class UserController {
     }
 
     @PutMapping("/profile")
-    public ResponseEntity<ApiResponse<?>> updateProfile(
-            @RequestHeader("Authorization") String authHeader,
-            @RequestBody Map<String, String> profileData) {
+    public ResponseEntity<ApiResponse<?>> updateProfile(@RequestBody Map<String, String> profileData) {
         try {
-            Optional<User> userOpt = getUserFromToken(authHeader);
-            if (userOpt.isEmpty()) {
-                return ResponseEntity.ok(ApiResponse.error(401, "未登录或登录已过期"));
+            LoginUser me = AuthContext.requireLogin();
+            User user = userRepository.selectById(me.getUserId());
+            if (user == null) {
+                return ResponseEntity.ok(ApiResponse.error(401, "用户不存在"));
             }
-
-            User user = userOpt.get();
 
             if (profileData.containsKey("username")) {
                 String username = profileData.get("username").trim();
@@ -111,11 +92,10 @@ public class UserController {
                 return ResponseEntity.ok(ApiResponse.error(404, "用户不存在"));
             }
 
+            // 对外公开的卖家信息仅返回昵称与头像，不暴露邮箱、手机号
             return ResponseEntity.ok(ApiResponse.success("获取成功", Map.of(
                     "id", user.getId(),
                     "username", user.getUsername(),
-                    "email", user.getEmail(),
-                    "phone", user.getPhone() != null ? user.getPhone() : "",
                     "avatar", user.getAvatar() != null ? user.getAvatar() : ""
             )));
         } catch (Exception e) {
