@@ -21,7 +21,7 @@
       <h3>分类列表</h3>
       <div class="category-item" v-for="category in categories" :key="category.id">
         <div class="category-info">
-          <span class="category-name">{{ category.name }}</span>
+          <span class="category-name">{{ categoryLabel(category.name) }}</span>
           <span class="category-count">{{ category.productCount }} 个商品</span>
         </div>
         <div class="category-actions">
@@ -51,7 +51,7 @@
         </div>
         <div class="modal-actions">
           <button @click="saveCategory" class="btn-primary">保存</button>
-          <button @click="editingCategory = null" class="btn-secondary">取消</button>
+          <button @click="editing = null" class="btn-secondary">取消</button>
         </div>
       </div>
     </div>
@@ -61,6 +61,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import axios from 'axios'
+import { categoryLabel } from '../../utils/categories'
 
 const categories = ref([])
 const newCategory = ref({ name: '' })
