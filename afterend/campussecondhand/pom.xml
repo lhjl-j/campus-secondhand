@@ -104,6 +104,13 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- 工具 -->
+<!--        <dependency>-->
+<!--            <groupId>org.projectlombok</groupId>-->
+<!--            <artifactId>lombok</artifactId>-->
+<!--            <optional>true</optional>-->
+<!--        </dependency>-->
+
         <!-- 开发工具 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
