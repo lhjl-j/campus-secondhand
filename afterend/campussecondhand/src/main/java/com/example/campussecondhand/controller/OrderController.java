@@ -55,8 +55,8 @@ public class OrderController {
             // 获取商品信息
             Product product = productRepository.selectById(order.getProductId());
             if (product != null) {
-                orderMap.put("productImage", product.getImages() != null ? product.getImages().split(",")[0] : "");
                 orderMap.put("productTitle", product.getTitle());
+                orderMap.put("productImage", product.getImages() != null ? product.getImages().split(",")[0] : "");
             } else {
                 orderMap.put("productTitle", "商品已删除");
                 orderMap.put("productImage", "");
