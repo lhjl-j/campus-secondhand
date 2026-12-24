@@ -11,16 +11,20 @@ import com.example.campussecondhand.repository.ProductRepository;
 import com.example.campussecondhand.repository.OrderRepository;
 import com.example.campussecondhand.repository.MessageRepository;
 import com.example.campussecondhand.repository.CategoryRepository;
-import com.example.campussecondhand.util.JwtUtil;
+import com.example.campussecondhand.security.AuthContext;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
-import java.util.Optional;
 import java.util.ArrayList;
+import java.util.Optional;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -42,37 +46,18 @@ public class AdminController {
     @Autowired
     private CategoryRepository categoryRepository;
 
-    @Autowired
-    private JwtUtil jwtUtil;
-
-    private boolean isAdmin(String authHeader) {
-        try {
-            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-                return false;
-            }
-            String token = authHeader.substring(7);
-            Integer role = jwtUtil.getRoleFromToken(token);
-            return role != null && role == 1;
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
     // ==================== 用户管理 ====================
 
     // 获取所有用户
     @GetMapping("/users")
     public ResponseEntity<ApiResponse<?>> getAllUsers(
-            @RequestHeader("Authorization") String authHeader,
             @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "1") Integer page,
             @RequestParam(defaultValue = "10") Integer pageSize) {
-        if (!isAdmin(authHeader)) {
-            return ResponseEntity.ok(ApiResponse.error(403, "权限不足"));
-        }
+        AuthContext.requireAdmin();
 
         // 构建查询条件
-        com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<User> wrapper = new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<>();
+        QueryWrapper<User> wrapper = new QueryWrapper<>();
         if (search != null && !search.isEmpty()) {
             wrapper.like("username", search).or().like("email", search);
         }
@@ -86,7 +71,7 @@ public class AdminController {
         List<User> paginatedUsers = users.stream()
                 .skip(offset)
                 .limit(pageSize)
-                .collect(java.util.stream.Collectors.toList());
+                .collect(Collectors.toList());
 
         // 构建返回结果
         Map<String, Object> result = new HashMap<>();
@@ -100,12 +85,8 @@ public class AdminController {
 
     // 获取用户详情
     @GetMapping("/users/{id}")
-    public ResponseEntity<ApiResponse<?>> getUserDetail(
-            @RequestHeader("Authorization") String authHeader,
-            @PathVariable Long id) {
-        if (!isAdmin(authHeader)) {
-            return ResponseEntity.ok(ApiResponse.error(403, "权限不足"));
-        }
+    public ResponseEntity<ApiResponse<?>> getUserDetail(@PathVariable Long id) {
+        AuthContext.requireAdmin();
 
         User user = userRepository.selectById(id);
         if (user == null) {
@@ -118,12 +99,9 @@ public class AdminController {
     // 禁用/启用用户
     @PutMapping("/users/{id}/status")
     public ResponseEntity<ApiResponse<?>> updateUserStatus(
-            @RequestHeader("Authorization") String authHeader,
             @PathVariable Long id,
             @RequestBody Integer status) {
-        if (!isAdmin(authHeader)) {
-            return ResponseEntity.ok(ApiResponse.error(403, "权限不足"));
-        }
+        AuthContext.requireAdmin();
 
         User user = userRepository.selectById(id);
         if (user == null) {
@@ -140,18 +118,15 @@ public class AdminController {
     // 获取所有商品（支持搜索、筛选、分页）
     @GetMapping("/products")
     public ResponseEntity<ApiResponse<?>> getAllProducts(
-            @RequestHeader("Authorization") String authHeader,
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String category,
             @RequestParam(required = false) Integer status,
             @RequestParam(defaultValue = "1") Integer page,
             @RequestParam(defaultValue = "10") Integer pageSize) {
-        if (!isAdmin(authHeader)) {
-            return ResponseEntity.ok(ApiResponse.error(403, "权限不足"));
-        }
+        AuthContext.requireAdmin();
 
         // 构建查询条件
-        com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<Product> wrapper = new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<>();
+        QueryWrapper<Product> wrapper = new QueryWrapper<>();
         if (search != null && !search.isEmpty()) {
             wrapper.like("title", search).or().like("description", search);
         }
@@ -171,7 +146,7 @@ public class AdminController {
         List<Product> paginatedProducts = products.stream()
                 .skip(offset)
                 .limit(pageSize)
-                .collect(java.util.stream.Collectors.toList());
+                .collect(Collectors.toList());
 
         // 构建返回结果
         Map<String, Object> result = new HashMap<>();
@@ -185,12 +160,8 @@ public class AdminController {
 
     // 获取商品详情
     @GetMapping("/products/{id}")
-    public ResponseEntity<ApiResponse<?>> getProductDetail(
-            @RequestHeader("Authorization") String authHeader,
-            @PathVariable Long id) {
-        if (!isAdmin(authHeader)) {
-            return ResponseEntity.ok(ApiResponse.error(403, "权限不足"));
-        }
+    public ResponseEntity<ApiResponse<?>> getProductDetail(@PathVariable Long id) {
+        AuthContext.requireAdmin();
 
         Product product = productRepository.selectById(id);
         if (product == null) {
@@ -203,12 +174,9 @@ public class AdminController {
     // 更新商品状态
     @PutMapping("/products/{id}/status")
     public ResponseEntity<ApiResponse<?>> updateProductStatus(
-            @RequestHeader("Authorization") String authHeader,
             @PathVariable Long id,
             @RequestBody Integer status) {
-        if (!isAdmin(authHeader)) {
-            return ResponseEntity.ok(ApiResponse.error(403, "权限不足"));
-        }
+        AuthContext.requireAdmin();
 
         Product product = productRepository.selectById(id);
         if (product == null) {
@@ -222,12 +190,8 @@ public class AdminController {
 
     // 批量更新商品状态
     @PutMapping("/products/batch/status")
-    public ResponseEntity<ApiResponse<?>> batchUpdateProductStatus(
-            @RequestHeader("Authorization") String authHeader,
-            @RequestBody Map<String, Object> params) {
-        if (!isAdmin(authHeader)) {
-            return ResponseEntity.ok(ApiResponse.error(403, "权限不足"));
-        }
+    public ResponseEntity<ApiResponse<?>> batchUpdateProductStatus(@RequestBody Map<String, Object> params) {
+        AuthContext.requireAdmin();
 
         List<Long> ids = (List<Long>) params.get("ids");
         Integer status = (Integer) params.get("status");
@@ -254,16 +218,13 @@ public class AdminController {
     // 获取所有订单
     @GetMapping("/orders")
     public ResponseEntity<ApiResponse<?>> getAllOrders(
-            @RequestHeader("Authorization") String authHeader,
             @RequestParam(required = false) Integer status,
             @RequestParam(defaultValue = "1") Integer page,
             @RequestParam(defaultValue = "10") Integer pageSize) {
-        if (!isAdmin(authHeader)) {
-            return ResponseEntity.ok(ApiResponse.error(403, "权限不足"));
-        }
+        AuthContext.requireAdmin();
 
         // 构建查询条件
-        com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<Order> wrapper = new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<>();
+        QueryWrapper<Order> wrapper = new QueryWrapper<>();
         if (status != null) {
             wrapper.eq("status", status);
         }
@@ -277,7 +238,7 @@ public class AdminController {
         List<Order> paginatedOrders = orders.stream()
                 .skip(offset)
                 .limit(pageSize)
-                .collect(java.util.stream.Collectors.toList());
+                .collect(Collectors.toList());
 
         // 构建返回结果
         Map<String, Object> result = new HashMap<>();
@@ -291,12 +252,8 @@ public class AdminController {
 
     // 获取订单详情
     @GetMapping("/orders/{id}")
-    public ResponseEntity<ApiResponse<?>> getOrderDetail(
-            @RequestHeader("Authorization") String authHeader,
-            @PathVariable Long id) {
-        if (!isAdmin(authHeader)) {
-            return ResponseEntity.ok(ApiResponse.error(403, "权限不足"));
-        }
+    public ResponseEntity<ApiResponse<?>> getOrderDetail(@PathVariable Long id) {
+        AuthContext.requireAdmin();
 
         Order order = orderRepository.selectById(id);
         if (order == null) {
@@ -309,12 +266,9 @@ public class AdminController {
     // 更新订单状态
     @PutMapping("/orders/{id}/status")
     public ResponseEntity<ApiResponse<?>> updateOrderStatus(
-            @RequestHeader("Authorization") String authHeader,
             @PathVariable Long id,
             @RequestBody Map<String, String> params) {
-        if (!isAdmin(authHeader)) {
-            return ResponseEntity.ok(ApiResponse.error(403, "权限不足"));
-        }
+        AuthContext.requireAdmin();
 
         String statusStr = params.get("status");
         if (statusStr == null || statusStr.isEmpty()) {
@@ -338,12 +292,8 @@ public class AdminController {
 
     // 删除订单
     @DeleteMapping("/orders/{id}")
-    public ResponseEntity<ApiResponse<?>> deleteOrder(
-            @RequestHeader("Authorization") String authHeader,
-            @PathVariable Long id) {
-        if (!isAdmin(authHeader)) {
-            return ResponseEntity.ok(ApiResponse.error(403, "权限不足"));
-        }
+    public ResponseEntity<ApiResponse<?>> deleteOrder(@PathVariable Long id) {
+        AuthContext.requireAdmin();
 
         Order order = orderRepository.selectById(id);
         if (order == null) {
@@ -359,16 +309,13 @@ public class AdminController {
     // 获取所有消息
     @GetMapping("/messages")
     public ResponseEntity<ApiResponse<?>> getAllMessages(
-            @RequestHeader("Authorization") String authHeader,
             @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "1") Integer page,
             @RequestParam(defaultValue = "10") Integer pageSize) {
-        if (!isAdmin(authHeader)) {
-            return ResponseEntity.ok(ApiResponse.error(403, "权限不足"));
-        }
+        AuthContext.requireAdmin();
 
         // 构建查询条件
-        com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<Message> wrapper = new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<>();
+        QueryWrapper<Message> wrapper = new QueryWrapper<>();
         if (search != null && !search.isEmpty()) {
             wrapper.like("content", search);
         }
@@ -379,12 +326,12 @@ public class AdminController {
         // 查询消息列表
         List<Message> messages = messageRepository.selectList(wrapper).stream()
                 .sorted((m1, m2) -> m2.getCreatedTime().compareTo(m1.getCreatedTime()))
-                .collect(java.util.stream.Collectors.toList());
+                .collect(Collectors.toList());
         // 手动分页
         List<Message> paginatedMessages = messages.stream()
                 .skip(offset)
                 .limit(pageSize)
-                .collect(java.util.stream.Collectors.toList());
+                .collect(Collectors.toList());
 
         // 构建返回结果
         Map<String, Object> result = new HashMap<>();
@@ -398,12 +345,8 @@ public class AdminController {
 
     // 删除消息
     @DeleteMapping("/messages/{id}")
-    public ResponseEntity<ApiResponse<?>> deleteMessage(
-            @RequestHeader("Authorization") String authHeader,
-            @PathVariable Long id) {
-        if (!isAdmin(authHeader)) {
-            return ResponseEntity.ok(ApiResponse.error(403, "权限不足"));
-        }
+    public ResponseEntity<ApiResponse<?>> deleteMessage(@PathVariable Long id) {
+        AuthContext.requireAdmin();
 
         Message message = messageRepository.selectById(id);
         if (message == null) {
@@ -418,41 +361,34 @@ public class AdminController {
 
     // 获取所有分类
     @GetMapping("/categories")
-    public ResponseEntity<ApiResponse<?>> getAllCategories(
-            @RequestHeader("Authorization") String authHeader) {
-        if (!isAdmin(authHeader)) {
-            return ResponseEntity.ok(ApiResponse.error(403, "权限不足"));
-        }
+    public ResponseEntity<ApiResponse<?>> getAllCategories() {
+        AuthContext.requireAdmin();
 
         List<Category> categories = categoryRepository.selectList(null);
-        
+
         // 为每个分类添加商品数量
         List<Map<String, Object>> categoriesWithCount = new ArrayList<>();
         for (Category category : categories) {
             Map<String, Object> categoryMap = new HashMap<>();
             categoryMap.put("id", category.getId());
             categoryMap.put("name", category.getName());
-            
+
             // 统计该分类下的商品数量
-            com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<Product> productWrapper = new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<>();
+            QueryWrapper<Product> productWrapper = new QueryWrapper<>();
             productWrapper.eq("category", category.getName());
             int productCount = productRepository.selectList(productWrapper).size();
             categoryMap.put("productCount", productCount);
-            
+
             categoriesWithCount.add(categoryMap);
         }
-        
+
         return ResponseEntity.ok(ApiResponse.success("获取成功", categoriesWithCount));
     }
 
     // 添加分类
     @PostMapping("/categories")
-    public ResponseEntity<ApiResponse<?>> addCategory(
-            @RequestHeader("Authorization") String authHeader,
-            @RequestBody Map<String, String> params) {
-        if (!isAdmin(authHeader)) {
-            return ResponseEntity.ok(ApiResponse.error(403, "权限不足"));
-        }
+    public ResponseEntity<ApiResponse<?>> addCategory(@RequestBody Map<String, String> params) {
+        AuthContext.requireAdmin();
 
         String name = params.get("name");
         if (name == null || name.isEmpty()) {
@@ -469,12 +405,9 @@ public class AdminController {
     // 更新分类
     @PutMapping("/categories/{id}")
     public ResponseEntity<ApiResponse<?>> updateCategory(
-            @RequestHeader("Authorization") String authHeader,
             @PathVariable Long id,
             @RequestBody Map<String, String> params) {
-        if (!isAdmin(authHeader)) {
-            return ResponseEntity.ok(ApiResponse.error(403, "权限不足"));
-        }
+        AuthContext.requireAdmin();
 
         String name = params.get("name");
         if (name == null || name.isEmpty()) {
@@ -494,12 +427,8 @@ public class AdminController {
 
     // 删除分类
     @DeleteMapping("/categories/{id}")
-    public ResponseEntity<ApiResponse<?>> deleteCategory(
-            @RequestHeader("Authorization") String authHeader,
-            @PathVariable Long id) {
-        if (!isAdmin(authHeader)) {
-            return ResponseEntity.ok(ApiResponse.error(403, "权限不足"));
-        }
+    public ResponseEntity<ApiResponse<?>> deleteCategory(@PathVariable Long id) {
+        AuthContext.requireAdmin();
 
         Category category = categoryRepository.selectById(id);
         if (category == null) {
@@ -512,30 +441,69 @@ public class AdminController {
 
     // ==================== 数据统计 ====================
 
-    // 获取平台统计数据
+    // 获取平台统计数据（总数 + 今日新增 + 待处理订单 + 近 7 日趋势 + 分类占比）
     @GetMapping("/stats")
-    public ResponseEntity<ApiResponse<?>> getStats(
-            @RequestHeader("Authorization") String authHeader) {
-        if (!isAdmin(authHeader)) {
-            return ResponseEntity.ok(ApiResponse.error(403, "权限不足"));
+    public ResponseEntity<ApiResponse<?>> getStats() {
+        AuthContext.requireAdmin();
+
+        LocalDateTime todayStart = LocalDate.now().atStartOfDay();
+
+        // 基础总数
+        long userCount = userRepository.selectCount(null);
+        long productCount = productRepository.selectCount(null);
+        long orderCount = orderRepository.selectCount(null);
+        long messageCount = messageRepository.selectCount(null);
+
+        // 今日新增
+        Long todayNewUsers = userRepository.selectCount(new QueryWrapper<User>().ge("created_time", todayStart));
+        Long todayNewProducts = productRepository.selectCount(new QueryWrapper<Product>().ge("created_time", todayStart));
+
+        // 待处理订单（status=0 待支付/待处理）
+        Long pendingOrders = orderRepository.selectCount(new QueryWrapper<Order>().eq("status", 0));
+
+        // 近 7 日成交量（按天分组，补齐最近 7 天）
+        LocalDate today = LocalDate.now();
+        List<Order> recentOrders = orderRepository.selectList(
+                new QueryWrapper<Order>().ge("created_time", today.minusDays(6).atStartOfDay()));
+        Map<LocalDate, Long> countByDay = recentOrders.stream()
+                .filter(o -> o.getCreatedTime() != null)
+                .collect(Collectors.groupingBy(o -> o.getCreatedTime().toLocalDate(), Collectors.counting()));
+        List<Map<String, Object>> last7Days = new ArrayList<>();
+        for (int i = 6; i >= 0; i--) {
+            LocalDate day = today.minusDays(i);
+            Map<String, Object> dayMap = new HashMap<>();
+            dayMap.put("date", day.toString());
+            dayMap.put("count", countByDay.getOrDefault(day, 0L));
+            last7Days.add(dayMap);
         }
 
-        // 获取用户数量
-        int userCount = userRepository.selectList(null).size();
-        // 获取商品数量
-        int productCount = productRepository.selectList(null).size();
-        // 获取订单数量
-        int orderCount = orderRepository.selectList(null).size();
-        // 获取消息数量
-        int messageCount = messageRepository.selectList(null).size();
+        // 分类商品占比
+        List<Product> allProducts = productRepository.selectList(null);
+        Map<String, Long> countByCategory = allProducts.stream()
+                .filter(p -> p.getCategory() != null && !p.getCategory().isEmpty())
+                .collect(Collectors.groupingBy(Product::getCategory, Collectors.counting()));
+        List<Map<String, Object>> categoryShare = new ArrayList<>();
+        int productTotal = allProducts.size();
+        countByCategory.forEach((category, count) -> {
+            Map<String, Object> catMap = new HashMap<>();
+            catMap.put("category", category);
+            catMap.put("count", count);
+            int ratio = productTotal == 0 ? 0 : (int) Math.round(count * 100.0 / productTotal);
+            catMap.put("ratio", ratio);
+            categoryShare.add(catMap);
+        });
 
         Map<String, Object> stats = new HashMap<>();
         stats.put("userCount", userCount);
         stats.put("productCount", productCount);
         stats.put("orderCount", orderCount);
         stats.put("messageCount", messageCount);
+        stats.put("todayNewUsers", todayNewUsers);
+        stats.put("todayNewProducts", todayNewProducts);
+        stats.put("pendingOrders", pendingOrders);
+        stats.put("last7Days", last7Days);
+        stats.put("categoryShare", categoryShare);
 
         return ResponseEntity.ok(ApiResponse.success("获取成功", stats));
     }
 }
-

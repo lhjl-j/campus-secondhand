@@ -3,16 +3,13 @@ package com.example.campussecondhand.controller;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.example.campussecondhand.common.ApiResponse;
 import com.example.campussecondhand.entity.Category;
-import com.example.campussecondhand.entity.User;
 import com.example.campussecondhand.repository.CategoryRepository;
-import com.example.campussecondhand.repository.UserRepository;
-import com.example.campussecondhand.util.JwtUtil;
+import com.example.campussecondhand.security.AuthContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/categories")
@@ -21,25 +18,6 @@ public class CategoryController {
 
     @Autowired
     private CategoryRepository categoryRepository;
-
-    @Autowired
-    private UserRepository userRepository;
-
-    @Autowired
-    private JwtUtil jwtUtil;
-
-    private Optional<User> getUserFromToken(String authHeader) {
-        try {
-            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-                return Optional.empty();
-            }
-            String token = authHeader.substring(7);
-            String username = jwtUtil.getUsernameFromToken(token);
-            return userRepository.findByUsername(username);
-        } catch (Exception e) {
-            return Optional.empty();
-        }
-    }
 
     @GetMapping
     public ResponseEntity<ApiResponse<?>> getAllCategories() {
@@ -57,39 +35,25 @@ public class CategoryController {
     }
 
     @PostMapping
-    public ResponseEntity<ApiResponse<?>> createCategory(
-            @RequestHeader("Authorization") String authHeader,
-            @RequestBody Category category) {
-        Optional<User> userOpt = getUserFromToken(authHeader);
-        if (userOpt.isEmpty()) {
-            return ResponseEntity.ok(ApiResponse.error(401, "未登录或登录已过期"));
-        }
+    public ResponseEntity<ApiResponse<?>> createCategory(@RequestBody Category category) {
+        AuthContext.requireAdmin();
         categoryRepository.insert(category);
         return ResponseEntity.ok(ApiResponse.success("创建成功", category));
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<?>> updateCategory(
-            @RequestHeader("Authorization") String authHeader,
-            @PathVariable Long id, 
+            @PathVariable Long id,
             @RequestBody Category category) {
-        Optional<User> userOpt = getUserFromToken(authHeader);
-        if (userOpt.isEmpty()) {
-            return ResponseEntity.ok(ApiResponse.error(401, "未登录或登录已过期"));
-        }
+        AuthContext.requireAdmin();
         category.setId(id);
         categoryRepository.updateById(category);
         return ResponseEntity.ok(ApiResponse.success("更新成功", category));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<ApiResponse<?>> deleteCategory(
-            @RequestHeader("Authorization") String authHeader,
-            @PathVariable Long id) {
-        Optional<User> userOpt = getUserFromToken(authHeader);
-        if (userOpt.isEmpty()) {
-            return ResponseEntity.ok(ApiResponse.error(401, "未登录或登录已过期"));
-        }
+    public ResponseEntity<ApiResponse<?>> deleteCategory(@PathVariable Long id) {
+        AuthContext.requireAdmin();
         categoryRepository.deleteById(id);
         return ResponseEntity.ok(ApiResponse.success("删除成功", null));
     }

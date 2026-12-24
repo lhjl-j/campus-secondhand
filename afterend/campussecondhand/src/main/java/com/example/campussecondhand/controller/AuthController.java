@@ -37,28 +37,34 @@ public class AuthController {
     public ResponseEntity<ApiResponse<?>> login(@RequestBody Map<String, String> credentials) {
         try {
             String username = credentials.get("username");
-            // 暂时跳过密码验证，测试登录流程
+            String password = credentials.get("password");
             Optional<User> userOpt = userService.findByUsername(username);
-            if (userOpt.isPresent()) {
-                User user = userOpt.get();
-                if (user.getStatus() == 0) {
-                    return ResponseEntity.ok(ApiResponse.error(403, "账户已被禁用"));
-                }
-
-                // 确保用户对象有 role 字段
-                if (user.getRole() == null) {
-                    user.setRole(0); // 默认角色为普通用户
-                    userService.updateUser(user);
-                }
-
-                String token = jwtUtil.generateToken(user.getUsername(), user.getRole());
-                return ResponseEntity.ok(ApiResponse.success("登录成功", Map.of(
-                        "token", token,
-                        "user", user
-                )));
-            } else {
+            if (userOpt.isEmpty()) {
                 return ResponseEntity.ok(ApiResponse.error(401, "用户名或密码错误"));
             }
+
+            User user = userOpt.get();
+            if (user.getStatus() != null && user.getStatus() == 0) {
+                return ResponseEntity.ok(ApiResponse.error(403, "账户已被禁用"));
+            }
+
+            // 密码 BCrypt 比对：密码为空、库内未存密文或比对不一致均视为凭证错误
+            if (password == null || user.getPassword() == null
+                    || !passwordEncoder.matches(password, user.getPassword())) {
+                return ResponseEntity.ok(ApiResponse.error(401, "用户名或密码错误"));
+            }
+
+            // 确保用户对象有 role 字段
+            if (user.getRole() == null) {
+                user.setRole(0); // 默认角色为普通用户
+                userService.updateUser(user);
+            }
+
+            String token = jwtUtil.generateToken(user.getUsername(), user.getRole());
+            return ResponseEntity.ok(ApiResponse.success("登录成功", Map.of(
+                    "token", token,
+                    "user", user
+            )));
         } catch (Exception e) {
             // 添加详细的日志记录
             log.error("登录失败: ", e);
@@ -114,7 +120,6 @@ public class AuthController {
             return ResponseEntity.ok(ApiResponse.error(500, "忘记密码失败"));
         }
     }
-
 
 
 }
