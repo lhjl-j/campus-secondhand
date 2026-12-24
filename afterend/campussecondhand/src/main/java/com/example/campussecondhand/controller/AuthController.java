@@ -97,7 +97,7 @@ public class AuthController {
 
     // 忘记密码 - 发送重置邮件
     @PostMapping("/forgot-password")
-    public ResponseEntity<ApiResponse<?>> forgot-password(@RequestParam String email) {
+    public ResponseEntity<ApiResponse<?>> forgotPassword(@RequestParam String email) {
         try {
             log.info("尝试忘记密码: email={}", email);
 
