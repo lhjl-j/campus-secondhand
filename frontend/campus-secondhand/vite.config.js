@@ -19,7 +19,7 @@ export default defineConfig({
     proxy: {
       // Proxy API calls to backend to avoid CORS in development
       '/api': {
-        target: 'http://localhost:8080',
+        target: 'http://localhost:8082',
         changeOrigin: true,
         secure: false,
       },
