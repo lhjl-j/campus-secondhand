@@ -74,13 +74,7 @@
                 <label class="form-label">商品分类 <span class="required">*</span></label>
                 <select v-model="form.category" class="form-select" required>
                   <option value="">请选择分类</option>
-                  <option value="books">📚 教材书籍</option>
-                  <option value="electronics">📱 电子产品</option>
-                  <option value="transport">🚴 出行工具</option>
-                  <option value="gaming">🎮 游戏数码</option>
-                  <option value="clothing">👕 服饰穿搭</option>
-                  <option value="living">🏠 生活用品</option>
-                  <option value="other">📦 其他</option>
+                  <option v-for="cat in CATEGORIES" :key="cat.value" :value="cat.value">{{ cat.label }}</option>
                 </select>
               </div>
 
@@ -275,6 +269,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { createProduct } from '../api/product'
+import { CATEGORIES } from '../utils/categories'
 
 const router = useRouter()
 const submitting = ref(false)
