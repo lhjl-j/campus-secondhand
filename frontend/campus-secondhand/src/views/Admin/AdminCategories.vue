@@ -51,7 +51,7 @@
         </div>
         <div class="modal-actions">
           <button @click="saveCategory" class="btn-primary">保存</button>
-          <button @click="editing = null" class="btn-secondary">取消</button>
+          <button @click="editingCategory = null" class="btn-secondary">取消</button>
         </div>
       </div>
     </div>
