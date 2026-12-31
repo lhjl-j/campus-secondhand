@@ -180,6 +180,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { getProductDetail } from '../api/product'
 import { getProfile, getUserById } from '../api/user'
 import { createOrder } from '../api/order'
+import { categoryLabel } from '../utils/categories'
 
 const router = useRouter()
 const route = useRoute()
@@ -313,16 +314,7 @@ function formatDate(timestamp) {
 }
 
 function getCategoryLabel(category) {
-  const categories = {
-    'books': '📚 教材书籍',
-    'electronics': '📱 电子产品',
-    'transport': '🚴 出行工具',
-    'gaming': '🎮 游戏数码',
-    'clothing': '👕 服饰穿搭',
-    'living': '🏠 生活用品',
-    'other': '📦 其他'
-  }
-  return categories[category] || category || '未分类'
+  return categoryLabel(category)
 }
 
 function getConditionLabel(condition) {
