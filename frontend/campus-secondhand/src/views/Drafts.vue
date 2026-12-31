@@ -127,26 +127,17 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { categoryLabel } from '../utils/categories'
 
 const router = useRouter()
 const drafts = ref([])
-
-const categoryNames = {
-  books: '📚 教材书籍',
-  electronics: '📱 电子产品',
-  transport: '🚴 出行工具',
-  gaming: '🎮 游戏数码',
-  clothing: '👕 服饰穿搭',
-  living: '🏠 生活用品',
-  other: '📦 其他'
-}
 
 function go(path) {
   router.push(path)
 }
 
 function getCategoryName(category) {
-  return categoryNames[category] || '📦 其他'
+  return categoryLabel(category)
 }
 
 function formatDate(timestamp) {

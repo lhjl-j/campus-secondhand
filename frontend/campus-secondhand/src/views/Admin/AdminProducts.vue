@@ -17,12 +17,7 @@
         />
         <select v-model="categoryFilter" class="filter-select" @change="fetchProducts">
           <option value="">所有分类</option>
-          <option value="电子产品">电子产品</option>
-          <option value="服装鞋帽">服装鞋帽</option>
-          <option value="家居用品">家居用品</option>
-          <option value="运动户外">运动户外</option>
-          <option value="图书音像">图书音像</option>
-          <option value="其他">其他</option>
+          <option v-for="cat in CATEGORIES" :key="cat.value" :value="cat.value">{{ cat.label }}</option>
         </select>
         <select v-model="statusFilter" class="filter-select" @change="fetchProducts">
           <option value="">所有状态</option>
@@ -63,7 +58,7 @@
             <td class="product-title">{{ product.title }}</td>
             <td>{{ product.userId }}</td>
             <td>¥{{ product.price }}</td>
-            <td>{{ product.category || '未分类' }}</td>
+            <td>{{ categoryLabel(product.category) }}</td>
             <td>
               <span class="status-badge" :class="getStatusClass(product.status)">
                 {{ getStatusText(product.status) }}
@@ -159,7 +154,7 @@
             </div>
             <div class="detail-row">
               <span class="detail-label">分类:</span>
-              <span class="detail-value">{{ selectedProduct.category || '未分类' }}</span>
+              <span class="detail-value">{{ categoryLabel(selectedProduct.category) }}</span>
             </div>
             <div class="detail-row">
               <span class="detail-label">成色:</span>
@@ -202,6 +197,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import axios from 'axios'
+import { CATEGORIES, categoryLabel } from '../../utils/categories'
 
 const products = ref([])
 const loading = ref(false)
