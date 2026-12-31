@@ -518,6 +518,7 @@ import { logout } from '../api/auth'
 import { updateProfile, getProfile } from '../api/user'
 import { getMyProducts, deleteProduct as deleteProductAPI } from '../api/product'
 import { getOrderList, confirmOrder, cancelOrder } from '../api/order'
+import { categoryLabel } from '../utils/categories'
 
 const router = useRouter()
 function go(path) { router.push(path) }
@@ -712,16 +713,7 @@ function deleteDraft(index) {
 }
 
 function getCategoryName(category) {
-  const categories = {
-    'textbooks': '教材',
-    'electronics': '电子产品',
-    'clothing': '服装',
-    'daily': '日用品',
-    'sports': '运动器材',
-    'books': '书籍',
-    'other': '其他'
-  }
-  return categories[category] || category || '未分类'
+  return categoryLabel(category)
 }
 
 function formatDate(timestamp) {
