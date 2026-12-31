@@ -276,7 +276,7 @@
               <h3 class="product-title">{{ product.title }}</h3>
               <p class="product-desc">{{ product.description }}</p>
               <div class="product-meta">
-                <span class="product-category">{{ product.category }}</span>
+                <span class="product-category">{{ categoryLabel(product.category) }}</span>
                 <span class="product-condition">{{ product.condition }}</span>
               </div>
               <div class="product-footer">
@@ -304,6 +304,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { getProductList } from '../api/product'
+import { CATEGORIES, categoryLabel } from '../utils/categories'
 
 const router = useRouter()
 const route = useRoute()
@@ -335,15 +336,7 @@ const sortOptions = [
   { value: 'views', label: '浏览量最多' }
 ]
 
-const categories = [
-  { value: 'books', label: '📚 教材书籍' },
-  { value: 'electronics', label: '📱 电子产品' },
-  { value: 'transport', label: '🚴 出行工具' },
-  { value: 'gaming', label: '🎮 游戏数码' },
-  { value: 'clothing', label: '👕 服饰穿搭' },
-  { value: 'living', label: '🏠 生活用品' },
-  { value: 'other', label: '📦 其他' }
-]
+const categories = CATEGORIES
 
 const searchSuggestions = computed(() => {
   if (!searchKeyword.value || searchKeyword.value.length < 1) {
